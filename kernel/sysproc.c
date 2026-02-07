@@ -105,3 +105,18 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+uint64
+sys_interpose(void)
+{
+  int mask;
+  uint64 path_ptr;
+
+  argint(0, &mask);
+  argaddr(1, &path_ptr);
+
+  struct proc *p = myproc();
+  p->syscall_mask = mask;
+  
+  return 0;
+}
