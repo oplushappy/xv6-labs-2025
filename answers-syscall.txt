@@ -1,0 +1,83 @@
+1. Looking at the backtrace output, which function called syscall?
+    
+    usertrap() called syscall.
+    
+    
+
+2. What is the value of p->trapframe->a7 and what does that value represent?
+(Hint: look at user/init.c, the first user program xv6 starts, and its compiled assembly user/init.asm.)
+    
+    
+    
+    #define *SYS_dup*    10
+    
+
+3. What was the previous mode that the CPU was in?
+    
+    8 bit 是 0 ，之前
+    
+    
+
+4. Write down the assembly instruction the kernel is panicing at. Which register corresponds to the variable num?
+    
+    
+    ```bash
+      num = * (int *) 0;
+        80002854:	00002683          	lw	a3,0(zero) # 0 <_entry-0x80000000>
+    ```
+    
+    ans1 : lw	a3,0(zero)
+    
+    ans2: register: a3
+    
+    - `scause = 0xd`（load page fault）
+    - `stval = 0x0`（fault address = 0）
+
+5. Why does the kernel crash? Hint: look at figure 3-3 in the text; is address 0 mapped in the kernel address space? Is that confirmed by the value in scause above? (See description of scause in [RISC-V privileged instructions](https://github.com/riscv/riscv-isa-manual/releases/download/Priv-v1.12/riscv-privileged-20211203.pdf))
+    
+    ```bash
+    make clean
+    make qemu-gdb 
+     
+    gdb-multiarch kernel/kernel
+    b *0x80002854
+    ```
+    
+    
+    Ans:
+    
+    1. 存取位址 0
+    2. 位址 0 沒有被映射到 kernel address space
+    3. `scause` = exception cause（例外原因），因此造成 load page fault（scause = 0xd）
+
+6. What is the name of the process that was running when the kernel paniced? What is its process id (pid)?
+    
+    
+    核心發生 panic 時，正在執行的行程為 init，其 process id 為 1。
+    
+    ### xv6 在你這次實驗中實際發生的事情是：
+    
+    1. xv6 kernel 啟動
+    2. kernel 建立第一個 user process：**init（pid = 1）**
+    3. kernel 切換到 user mode，開始執行 `init`
+    4. `init` 執行程式碼，例如：
+        
+        ```c
+        dup(0);
+        ```
+        
+    5. `dup(0)` 是 system call
+    6. CPU 執行 `ecall` → 進入 kernel → `syscall()`
+    7. 你在 `syscall()` 裡改了：
+        
+        ```c
+        num = *(int *)0;
+        ```
+        
+    8. kernel 嘗試讀取位址 0 → **page fault**
+    9. kernel panic
+    
+    👉 所以：
+    
+    > kernel 是在處理 init 發出的 system call 時 crash 的
+    >
