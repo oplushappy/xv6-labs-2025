@@ -110,12 +110,11 @@ uint64
 sys_interpose(void)
 {
   int mask;
-  uint64 path_ptr;
+  struct proc *p = myproc();
 
   argint(0, &mask);
-  argaddr(1, &path_ptr);
+  argstr(1, p->allowed_path, MAXPATH);
 
-  struct proc *p = myproc();
   p->syscall_mask = mask;
   
   return 0;

@@ -139,8 +139,22 @@ syscall(void)
   num = p->trapframe->a7;
 
   if(num > 0 && num < NELEM(syscalls) && syscalls[num] && (p->syscall_mask & (1 << num))) {
-    p->trapframe->a0 = -1;
-    return;
+    int allow = 0;
+
+    if(num == SYS_open || num == SYS_exec) {
+      char path[MAXPATH];
+
+      if(argstr(0, path, MAXPATH) >= 0) {
+        if(strncmp(path, p->allowed_path, MAXPATH) == 0) {
+          allow = 1;
+        }
+      }
+    }
+
+    if(!allow) {
+      p->trapframe->a0 = -1;
+      return;
+    }
   }
 
   if(num > 0 && num < NELEM(syscalls) && syscalls[num]) {
