@@ -174,6 +174,12 @@ superpg_fork()
   printf("superpg_fork: OK\n");  
 }
 
+// a   = 0x1005000  （不對齊）
+// s   = 0x1000000  （對齊，由 SUPERPGROUNDDOWN 保證）
+// a-s = 0x5000
+
+// sbrk(-0x5000) → 結尾變成 0x1000000 = s  （對齊！）
+
 void
 superpg_free()
 {
